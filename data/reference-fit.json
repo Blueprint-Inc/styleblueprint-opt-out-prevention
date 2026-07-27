@@ -1,0 +1,400 @@
+{
+  "artifact": "reference fit",
+  "description": "Coefficients and evaluation metrics of the SOOP opt-out propensity reference fit - a model trained by the maintainers on the k-bucketed public feature set via a scratch-model harness, never the production model. Published for verification of the methodology; retrain on your own data. See data/model-card.md.",
+  "license": "CC-BY-4.0",
+  "model_type": "LOGISTIC_REG",
+  "trained_at": "2026-07-27",
+  "scoring_date": "2026-07-27",
+  "options": {
+    "model_type": "LOGISTIC_REG",
+    "auto_class_weights": true,
+    "input_label_cols": [
+      "unsubscribed_in_30d"
+    ],
+    "data_split_method": "CUSTOM",
+    "data_split_col": "is_eval_split",
+    "max_iterations": 20,
+    "l2_reg": 0.1,
+    "enable_global_explain": true,
+    "ls_init_learn_rate": 1.0
+  },
+  "training_window": {
+    "snapshots": 4,
+    "lookback_days": 90,
+    "label_window_days": 30
+  },
+  "k_floor": 1000,
+  "bucketing": {
+    "k_floor": 1000,
+    "other_label": "other",
+    "rule": "categorical levels with fewer than 1000 distinct contacts in the training window are bucketed to 'other' before training and export",
+    "categorical_features": [
+      "acquisition_source",
+      "email_domain_category",
+      "dma",
+      "inbox_placement_state"
+    ]
+  },
+  "eval_split": {
+    "method": "CUSTOM",
+    "column": "is_eval_split",
+    "expression": "MOD(ABS(FARM_FINGERPRINT(email)), 5) = 0",
+    "eval_fraction": 0.2
+  },
+  "eval": {
+    "iterations": 6,
+    "log_loss": 0.1116063397238785,
+    "roc_auc": 0.9794735264735265
+  },
+  "gates": {
+    "passed": true,
+    "failures": [],
+    "thresholds": {
+      "min_training_iterations": 2,
+      "max_eval_log_loss": 0.25,
+      "min_eval_roc_auc": 0.85
+    }
+  },
+  "coefficients": [
+    {
+      "feature": "sends_7d",
+      "weight": 0.060884320821713495,
+      "category_weights": []
+    },
+    {
+      "feature": "sends_30d",
+      "weight": 0.012905731844217283,
+      "category_weights": []
+    },
+    {
+      "feature": "sends_90d",
+      "weight": 0.0016412581464744433,
+      "category_weights": []
+    },
+    {
+      "feature": "days_since_last_send",
+      "weight": -0.010451512358243056,
+      "category_weights": []
+    },
+    {
+      "feature": "clicks_30d",
+      "weight": 0.003033418422626673,
+      "category_weights": []
+    },
+    {
+      "feature": "click_rate_30d",
+      "weight": 0.0719932232136778,
+      "category_weights": []
+    },
+    {
+      "feature": "days_since_last_click",
+      "weight": -0.000814505775252439,
+      "category_weights": []
+    },
+    {
+      "feature": "click_rate_90d",
+      "weight": -0.02955604709606749,
+      "category_weights": []
+    },
+    {
+      "feature": "click_rate_decay",
+      "weight": 0.19818813446954597,
+      "category_weights": []
+    },
+    {
+      "feature": "opens_30d",
+      "weight": 0.0052727857986414675,
+      "category_weights": []
+    },
+    {
+      "feature": "open_rate_30d",
+      "weight": 0.3224600235266793,
+      "category_weights": []
+    },
+    {
+      "feature": "days_since_last_open",
+      "weight": -0.0004142724881031687,
+      "category_weights": []
+    },
+    {
+      "feature": "rfv_engagement_score",
+      "weight": -2.7239013683024416,
+      "category_weights": []
+    },
+    {
+      "feature": "site_visits_30d",
+      "weight": 0.00045998358119222143,
+      "category_weights": []
+    },
+    {
+      "feature": "site_visits_90d",
+      "weight": 2.509298396778324e-06,
+      "category_weights": []
+    },
+    {
+      "feature": "days_since_last_visit",
+      "weight": -0.0007324458386277173,
+      "category_weights": []
+    },
+    {
+      "feature": "audiencepoint_engagement_score",
+      "weight": 0.01124995310623468,
+      "category_weights": []
+    },
+    {
+      "feature": "subscriber_tenure_days",
+      "weight": -8.326015112600305e-05,
+      "category_weights": []
+    },
+    {
+      "feature": "acquisition_source",
+      "weight": null,
+      "category_weights": [
+        {
+          "category": "activecampaign",
+          "weight": -0.4967739166341507
+        },
+        {
+          "category": "retention_com",
+          "weight": -0.6464283016302272
+        }
+      ]
+    },
+    {
+      "feature": "email_domain_category",
+      "weight": null,
+      "category_weights": [
+        {
+          "category": "aol",
+          "weight": -0.639119049865661
+        },
+        {
+          "category": "other",
+          "weight": -0.8046236954154419
+        },
+        {
+          "category": "isp",
+          "weight": -0.5003899856930302
+        },
+        {
+          "category": "yahoo",
+          "weight": -0.7033681058285888
+        },
+        {
+          "category": "apple",
+          "weight": -0.5464681531370383
+        },
+        {
+          "category": "outlook",
+          "weight": -0.6773496639832715
+        },
+        {
+          "category": "gmail",
+          "weight": -0.3102970691728305
+        }
+      ]
+    },
+    {
+      "feature": "dma",
+      "weight": null,
+      "category_weights": [
+        {
+          "category": "Birmingham AL",
+          "weight": -0.6796324324889516
+        },
+        {
+          "category": "Detroit-Warren-Dearborn MI",
+          "weight": -0.54777268048163
+        },
+        {
+          "category": "Miami-Fort Lauderdale-West Palm Beach FL",
+          "weight": -0.6180341229995703
+        },
+        {
+          "category": "Charlotte-Concord-Gastonia NC-SC",
+          "weight": -0.4810068792597485
+        },
+        {
+          "category": "No DMA",
+          "weight": -0.5493748483533385
+        },
+        {
+          "category": "Atlanta-Sandy Springs-Alpharetta GA",
+          "weight": -0.5453158285045565
+        },
+        {
+          "category": "Tampa-St. Petersburg-Clearwater FL",
+          "weight": -0.6693511492602722
+        },
+        {
+          "category": "Chicago-Naperville-Elgin IL-IN",
+          "weight": -0.6838437467074844
+        },
+        {
+          "category": "Atlanta-Sandy Springs-Roswell GA",
+          "weight": -0.6308447746598779
+        },
+        {
+          "category": "Houston-Pasadena-The Woodlands TX",
+          "weight": -0.5596817273432404
+        },
+        {
+          "category": "Dallas-Fort Worth-Arlington TX",
+          "weight": -0.5932123429513632
+        },
+        {
+          "category": "New York-Newark-Jersey City NY-NJ-PA",
+          "weight": -0.563672091739394
+        },
+        {
+          "category": "Data Center",
+          "weight": -0.7419708970014858
+        },
+        {
+          "category": "New York-Newark-Jersey City NY-NJ",
+          "weight": -0.5423248535175538
+        },
+        {
+          "category": "Washington-Arlington-Alexandria DC-VA-MD-WV",
+          "weight": -0.5406733496951411
+        },
+        {
+          "category": "Birmingham-Hoover AL",
+          "weight": -0.43355173384689394
+        },
+        {
+          "category": "Knoxville TN",
+          "weight": -0.631079620281766
+        },
+        {
+          "category": "Chicago-Naperville-Elgin IL-IN-WI",
+          "weight": -0.6223097889433389
+        },
+        {
+          "category": "Nashville-Davidson--Murfreesboro--Franklin TN",
+          "weight": -0.4092412102369112
+        },
+        {
+          "category": "Boston-Cambridge-Newton MA-NH",
+          "weight": -0.4586942102471593
+        },
+        {
+          "category": "other",
+          "weight": -0.5630693288369671
+        },
+        {
+          "category": "International",
+          "weight": -0.7578325303111348
+        },
+        {
+          "category": "Louisville/Jefferson County KY-IN",
+          "weight": -0.3639944045375134
+        },
+        {
+          "category": "Orlando-Kissimmee-Sanford FL",
+          "weight": -0.48416454652658963
+        },
+        {
+          "category": "Los Angeles-Long Beach-Anaheim CA",
+          "weight": -0.610203327729699
+        },
+        {
+          "category": "Jackson MS",
+          "weight": -0.5599416810142483
+        },
+        {
+          "category": "Philadelphia-Camden-Wilmington PA-NJ-DE-MD",
+          "weight": -0.4905936937751647
+        },
+        {
+          "category": "St. Louis MO-IL",
+          "weight": -0.5370439380225998
+        },
+        {
+          "category": "Memphis TN-MS-AR",
+          "weight": -0.45570650098572985
+        },
+        {
+          "category": "unknown",
+          "weight": -0.8359021756970295
+        }
+      ]
+    },
+    {
+      "feature": "inbox_placement_state",
+      "weight": null,
+      "category_weights": [
+        {
+          "category": "NA",
+          "weight": -0.6375797215072302
+        },
+        {
+          "category": "Spam",
+          "weight": -0.24568443305987717
+        },
+        {
+          "category": "Unknown",
+          "weight": -0.36419376329116315
+        },
+        {
+          "category": "no_event",
+          "weight": -0.5876218570899499
+        },
+        {
+          "category": "Inbox",
+          "weight": -0.6218030026360772
+        }
+      ]
+    },
+    {
+      "feature": "days_since_placement_change",
+      "weight": -5.697606927534854e-05,
+      "category_weights": []
+    },
+    {
+      "feature": "__INTERCEPT__",
+      "weight": 3.305580149131359,
+      "category_weights": []
+    }
+  ],
+  "tier_ablations": {
+    "protocol": "Each ablation retrains on identical training data with the tier's features excluded, using the same custom evaluation split and the same gate protocol as the full reference fit. Deltas are ablation minus full fit; published whichever direction they point.",
+    "full_fit_reference": {
+      "iterations": 6,
+      "log_loss": 0.11160633972386534,
+      "roc_auc": 0.9794745254745255
+    },
+    "no_audiencepoint": {
+      "excluded_features": [
+        "audiencepoint_engagement_score",
+        "inbox_placement_state",
+        "days_since_placement_change"
+      ],
+      "eval": {
+        "iterations": 6,
+        "log_loss": 0.1246961762540919,
+        "roc_auc": 0.9711838161838162
+      },
+      "deltas": {
+        "roc_auc_delta": -0.008290709290709297,
+        "log_loss_delta": 0.013089836530226565
+      }
+    },
+    "no_site_behavior": {
+      "excluded_features": [
+        "site_visits_30d",
+        "site_visits_90d",
+        "days_since_last_visit"
+      ],
+      "eval": {
+        "iterations": 6,
+        "log_loss": 0.11175829570357718,
+        "roc_auc": 0.9795304695304695
+      },
+      "deltas": {
+        "roc_auc_delta": 5.594405594400165e-05,
+        "log_loss_delta": 0.00015195597971183472
+      }
+    }
+  }
+}
