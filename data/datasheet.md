@@ -108,6 +108,9 @@ All data is collected in the ordinary operation of the publishing business; noth
 
 ## Distribution: why the raw data is withheld
 
+> **Reading the counts:** each `n` in these tables is a count of training rows (contact-snapshots - up to 4 per subscriber, one per monthly snapshot), not distinct subscribers. The k-anonymity floor's enforcement unit is distinct subscribers: the training SQL keeps a categorical level only when at least 1,000 distinct subscribers carry it, and levels below that floor are bucketed into `other` before anything is trained or exported.
+
+
 The raw dataset is subscriber data - email-derived behavioral histories of real people - and is not distributed, in any form, at any granularity finer than the aggregates above. That is a subscriber-privacy commitment first, and it is also this project's open-source posture: consistent with the Open Source AI Definition, we publish **data information** - this datasheet's composition, collection, and preprocessing description, plus the complete feature-build and training SQL - sufficient for a skilled person to construct an equivalent dataset from their own list, rather than releasing the data itself. What is published is quarantined under `data/` (see the [data README](README.md)) and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Maintenance
