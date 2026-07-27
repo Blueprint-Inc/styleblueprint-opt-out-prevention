@@ -1,0 +1,88 @@
+name: guards
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Fails the build if anything in the tree looks like a real email
+      # address or an internal StyleBlueprint identifier. This workflow
+      # file is excluded from the scan because it necessarily contains
+      # the forbidden patterns themselves.
+      - name: Text guard (no personal data or internal identifiers)
+        run: |
+          set -eu
+          fail=0
+
+          # 1) Plausible personal email addresses.
+          #    example.com / example.org placeholders are allowed.
+          email_hits=$(grep -rIonE --exclude-dir=.git --exclude=guards.yml \
+            '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+' . \
+            | grep -Ev '@example\.(com|org)$' || true)
+          if [ -n "$email_hits" ]; then
+            echo "GUARD FAIL [email-address]:"
+            echo "$email_hits"
+            fail=1
+          fi
+
+          # 2) Internal identifiers that must never appear in this repo.
+          for pattern in \
+            '@styleblueprint\.com' \
+            '@blueprint\.inc' \
+            'blueprint-data-warehouse' \
+            'audience_warehouse' \
+            '\bsaw_' \
+            '_temp_optout' \
+            'optout_propensity_model' \
+            '[Ff]ield[ _-]?125\b' \
+            '[Ll]ist[ _-]?43\b'
+          do
+            hits=$(grep -rInE --exclude-dir=.git --exclude=guards.yml \
+              -e "$pattern" . || true)
+            if [ -n "$hits" ]; then
+              echo "GUARD FAIL [$pattern]:"
+              echo "$hits"
+              fail=1
+            fi
+          done
+
+          if [ "$fail" -eq 1 ]; then
+            echo "Text guard failed - see matches above."
+            exit 1
+          fi
+          echo "Text guard passed."
+
+      # Runs only once both artifacts exist (they land in a later commit).
+      # Every public feature name declared in data/feature-mapping.json
+      # (its entries' "public_name" values) must appear as an output
+      # column in sql/feature_build.sql.
+      - name: Feature-mapping consistency
+        run: |
+          set -eu
+          if [ ! -f sql/feature_build.sql ] || [ ! -f data/feature-mapping.json ]; then
+            echo "sql/feature_build.sql and/or data/feature-mapping.json not present yet - skipping."
+            exit 0
+          fi
+          missing=0
+          names=$(grep -oE '"public_name"[[:space:]]*:[[:space:]]*"[^"]+"' data/feature-mapping.json \
+            | sed -E 's/.*"([^"]+)"$/\1/')
+          if [ -z "$names" ]; then
+            echo "GUARD FAIL: data/feature-mapping.json contains no public_name entries."
+            exit 1
+          fi
+          for name in $names; do
+            if ! grep -qE "(^|[^A-Za-z0-9_])${name}([^A-Za-z0-9_]|$)" sql/feature_build.sql; then
+              echo "GUARD FAIL [feature-mapping]: '${name}' is not an output column in sql/feature_build.sql"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            exit 1
+          fi
+          echo "Feature-mapping consistency passed ($(echo "$names" | wc -l | tr -d ' ') names checked)."

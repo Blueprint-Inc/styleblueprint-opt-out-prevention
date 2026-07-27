@@ -1,0 +1,17 @@
+StyleBlueprint Opt-Out Preventer (SOOP)
+Copyright 2026 Blueprint Inc.
+
+Licensing in this repository is split by artifact type:
+
+  * Code and SQL (including everything under sql/ and any executable
+    scripts or CI configuration) are licensed under the Apache License,
+    Version 2.0. See the LICENSE file.
+
+  * Documentation, the model card, the datasheet, and the replication
+    data (including everything under docs/, replications/, and data/)
+    are licensed under the Creative Commons Attribution 4.0
+    International License (CC BY 4.0).
+    See https://creativecommons.org/licenses/by/4.0/
+
+When in doubt: if it runs, it is Apache-2.0; if it is read, it is
+CC BY 4.0.
