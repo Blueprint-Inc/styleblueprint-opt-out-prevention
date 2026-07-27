@@ -20,6 +20,8 @@ The training window is 4 monthly snapshots, each pairing a 90-day feature lookba
 
 ### Categorical composition (k-bucketed)
 
+> **Reading the counts:** each `n` in these tables is a count of training rows (contact-snapshots - up to 4 per subscriber, one per monthly snapshot), not distinct subscribers. The k-anonymity floor's enforcement unit is distinct subscribers: the training SQL keeps a categorical level only when at least 1,000 distinct subscribers carry it, and levels below that floor are bucketed into `other` before anything is trained or exported.
+
 The four categorical features, as distributed across the 805,990 training rows. **The k-floor is already applied**: any level covering fewer than 1,000 distinct contacts in the training window was bucketed into `other` before training, so every cell below describes a group of at least 1,000 people. Level names are our production taxonomy - your own list will have its own.
 
 #### `acquisition_source`
@@ -107,8 +109,6 @@ All data is collected in the ordinary operation of the publishing business; noth
 - **Missing-data conventions:** rate features are NULL (missing), not zero, when the denominator is zero; a subscriber with no placement event carries the explicit `no_event` level and a fixed sentinel recency rather than NULL. Both conventions are defined per feature in the [feature dictionary](../docs/features.md).
 
 ## Distribution: why the raw data is withheld
-
-> **Reading the counts:** each `n` in these tables is a count of training rows (contact-snapshots - up to 4 per subscriber, one per monthly snapshot), not distinct subscribers. The k-anonymity floor's enforcement unit is distinct subscribers: the training SQL keeps a categorical level only when at least 1,000 distinct subscribers carry it, and levels below that floor are bucketed into `other` before anything is trained or exported.
 
 
 The raw dataset is subscriber data - email-derived behavioral histories of real people - and is not distributed, in any form, at any granularity finer than the aggregates above. That is a subscriber-privacy commitment first, and it is also this project's open-source posture: consistent with the Open Source AI Definition, we publish **data information** - this datasheet's composition, collection, and preprocessing description, plus the complete feature-build and training SQL - sufficient for a skilled person to construct an equivalent dataset from their own list, rather than releasing the data itself. What is published is quarantined under `data/` (see the [data README](README.md)) and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
