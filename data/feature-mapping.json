@@ -1,0 +1,28 @@
+{
+  "_comment": "Drift-check contract between StyleBlueprint's private production implementation and this public repo. Each entry maps an internal feature column name (as used in the private warehouse pipeline) to the canonical public name used everywhere in this repo: the feature dictionary (docs/features.md), the feature-build SQL (sql/feature_build.sql), and the reference-fit coefficients (data/reference-fit.json). CI in this repo asserts that every public_name below appears as an output column in sql/feature_build.sql; a test in the private repo asserts the internal_name side matches the production 23-feature list one for one. If either implementation changes its feature set or names, a build fails until both sides move together.",
+  "features": [
+    { "internal_name": "sends_7d", "public_name": "sends_7d" },
+    { "internal_name": "sends_30d", "public_name": "sends_30d" },
+    { "internal_name": "sends_90d", "public_name": "sends_90d" },
+    { "internal_name": "days_since_last_send", "public_name": "days_since_last_send" },
+    { "internal_name": "clicks_30d", "public_name": "clicks_30d" },
+    { "internal_name": "click_rate_30d", "public_name": "click_rate_30d" },
+    { "internal_name": "days_since_last_click", "public_name": "days_since_last_click" },
+    { "internal_name": "click_rate_90d", "public_name": "click_rate_90d" },
+    { "internal_name": "click_rate_decay", "public_name": "click_rate_decay" },
+    { "internal_name": "opens_30d", "public_name": "opens_30d" },
+    { "internal_name": "open_rate_30d", "public_name": "open_rate_30d" },
+    { "internal_name": "days_since_last_open", "public_name": "days_since_last_open" },
+    { "internal_name": "engagement_score", "public_name": "rfv_engagement_score" },
+    { "internal_name": "site_visits_30d", "public_name": "site_visits_30d" },
+    { "internal_name": "site_visits_90d", "public_name": "site_visits_90d" },
+    { "internal_name": "days_since_last_visit", "public_name": "days_since_last_visit" },
+    { "internal_name": "ap_engagement_score", "public_name": "audiencepoint_engagement_score" },
+    { "internal_name": "subscriber_tenure_days", "public_name": "subscriber_tenure_days" },
+    { "internal_name": "acquisition_source", "public_name": "acquisition_source" },
+    { "internal_name": "email_domain_category", "public_name": "email_domain_category" },
+    { "internal_name": "dma", "public_name": "dma" },
+    { "internal_name": "placement_state", "public_name": "inbox_placement_state" },
+    { "internal_name": "days_since_placement_change", "public_name": "days_since_placement_change" }
+  ]
+}
