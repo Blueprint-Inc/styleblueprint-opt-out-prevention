@@ -10,6 +10,15 @@ spec version and regenerate the consistency set (see CONTRIBUTING.md).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-08-02
+
+Public launch. Announced in StyleBlueprint's Field Notes #4.
+
+- Full v1 methodology: auto-rest practice, suppress-decile-10 playbook, tiered 23-feature dictionary (RFV score credited to the Financial Times' model), ESP-neutral input contract with cold-start paths, runnable BigQuery ML recipe with gate calibration.
+- Reference model card and datasheet: k-bucketed reference fit (6 iterations, eval log loss 0.112, ROC AUC 0.979 - see the model card for why this exceeds the production model's 0.940), coefficients under CC-BY-4.0.
+- Production results: 33% campaign unsubscribe-rate reduction over matched 149-day windows with 38% send-volume growth; tier ablations published regardless of sign (AudiencePoint +0.0083 AUC; site-behavior tier no measurable lift).
+- Model version at launch: 23-feature placement-inclusive production model (promoted 2026-07-19).
+
 ### Added
 
 - Initial repository scaffold: governance documents (README, LICENSE, NOTICE,
