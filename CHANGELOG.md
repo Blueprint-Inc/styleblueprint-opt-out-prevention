@@ -10,6 +10,9 @@ spec version and regenerate the consistency set (see CONTRIBUTING.md).
 
 ## [Unreleased]
 
+### Changed
+
+- Consistency-set refresh (2026-08-05): re-exported reference fit + tier ablations with explicit `n_contacts`/`n_rows` datasheet cells (k-floor asserted on distinct contacts). Eval ROC AUC 0.9843, eval log loss 0.1022, 6 iterations. No methodology or feature-set change (no spec version bump).
 ## [1.0.0] - 2026-08-02
 
 Public launch. Announced in StyleBlueprint's Field Notes #4.
