@@ -12,6 +12,7 @@ spec version and regenerate the consistency set (see CONTRIBUTING.md).
 
 ### Changed
 
+- Production retrain 2026-08-15 (23-feature set unchanged): 6 iterations, eval log loss 0.1193, ROC AUC 0.9785.
 - Consistency-set refresh (2026-08-05): re-exported reference fit + tier ablations with explicit `n_contacts`/`n_rows` datasheet cells (k-floor asserted on distinct contacts). Eval ROC AUC 0.9843, eval log loss 0.1022, 6 iterations. No methodology or feature-set change (no spec version bump).
 ## [1.0.0] - 2026-08-02
 
