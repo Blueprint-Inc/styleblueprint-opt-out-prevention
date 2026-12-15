@@ -40,7 +40,7 @@ bq query --use_legacy_sql=false \
 `@scoring_date` is the training as-of date, usually today. The build creates `soop_training_data`: 4 monthly snapshots at 120, 90, 60, and 30 days before `@scoring_date`, each pairing a 90-day feature lookback with a 30-day forward label window. Per snapshot it:
 
 1. Selects subscribers who were active as of the snapshot date (subscribed on or before it, not yet unsubscribed).
-2. Computes all 23 features from the [feature dictionary](features.md), including the RFV engagement score inline, as of that date - no future data leaks backward.
+2. Computes all 21 v2.0.0 features from the [feature dictionary](features.md), including the RFV engagement score inline, as of that date - no future data leaks backward.
 3. Labels `unsubscribed_in_30d = 1` for subscribers whose unsubscribe timestamp falls inside the 30 days after the snapshot.
 4. Applies the eligibility rule: 3 or more sends in the 90-day lookback. Subscribers below it are unscoreable (decile 0 in the [playbook](playbook.md)) and are excluded from training.
 5. Adds `is_eval_split`, a deterministic 20% holdout: `MOD(ABS(FARM_FINGERPRINT(subscriber_id)), 5) = 0`. Because it hashes the subscriber id, the same subscribers land on the same side of the split on every run, so successive retrains are comparable without split noise.
@@ -74,8 +74,8 @@ Never trust a fit that has not passed the gates. The file runs the iteration his
 | Gate | Threshold | Transfers to your list? |
 |------|-----------|------------------------|
 | Training iterations | `>= 2` | Yes, as-is. One iteration is the documented stall failure, always. |
-| ROC AUC | `>= 0.85` | Yes, as-is. AUC measures ranking quality independent of base rate; below 0.85 the decile boundaries are too noisy to suppress on. |
-| Log loss | `<= ~2x your null-model log loss` | **No fixed number transfers.** Calibrate it - procedure below. |
+| ROC AUC | `>= 0.68` | Yes, as-is (updated in v2.0.0 from 0.85 after removing point-in-time RFV engagement leakage from our private pipeline; honest leak-free opt-out propensity typically lands in the 0.70 to 0.78 range). |
+| Log loss | `<= 0.62` | Under `auto_class_weights = TRUE`, BigQuery ML evaluates balanced log loss where a coin flip is `LN(2) ~= 0.693`. A ceiling of `0.62` catches the documented `0.691` line-search stall while admitting converged leak-free fits (~0.57 to 0.59). |
 
 The log-loss ceiling must be computed, not copied, because log loss scales with your base unsubscribe rate. The calibration procedure:
 
@@ -84,7 +84,7 @@ The log-loss ceiling must be computed, not copied, because log loss scales with 
 3. **Set your ceiling at roughly 2x that number.** A fit with real signal lands well below its null model; a fit near or above the null learned nothing. The 2x margin admits honest fits on noisier lists while still failing degenerate ones.
 4. **Write your calibrated ceiling down** and reuse it for every retrain, recalibrating only if your base rate shifts materially.
 
-**Worked instance:** our production ceiling is 0.25, set against a roughly 2.6% 30-day base rate - null-model log loss about 0.12, so the ceiling sits at about 2x null. That 0.25 is *our* number, not a universal gate: at an 8% base rate the null model alone scores about 0.28, and a copied 0.25 ceiling would fail every model you could ever train. Calibrate, then gate.
+**Worked instance (v2.0.0):** with `auto_class_weights = TRUE`, BigQuery ML reports *balanced* eval log loss, where a no-skill coin flip scores `LN(2) ~= 0.693` regardless of the underlying base rate. Our v2.0.0 production ceiling is `0.62`: converged leak-free models land around `0.57` to `0.59`, while a stalled line search lands around `0.691` and fails cleanly. If you evaluate unweighted log loss outside BigQuery ML, calibrate against your own unweighted null log loss (step 2 above) rather than copying `0.62`.
 
 ## Step 4: score and assign deciles
 
