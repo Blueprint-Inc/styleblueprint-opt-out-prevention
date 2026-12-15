@@ -66,7 +66,7 @@ OPTIONS (
   ls_init_learn_rate = 1.0
 ) AS
 SELECT
-  -- Everything except the identifiers is a model input: the 23 features,
+  -- Everything except the identifiers is a model input: the 21 features,
   -- the label (named in input_label_cols), and the split column (named in
   -- data_split_col, used for the eval split and excluded from features).
   * EXCEPT (subscriber_id, snapshot_date)

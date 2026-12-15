@@ -200,25 +200,6 @@ open_stats AS (
 ),
 
 -- ---------------------------------------------------------------------------
--- [OPTIONAL TIER: site behavior] Site visits (3 features)
--- ---------------------------------------------------------------------------
-visit_stats AS (
-  SELECT
-    sd.snapshot_date,
-    sv.subscriber_id,
-    COUNTIF(sv.visited_at >= TIMESTAMP_SUB(CAST(sd.snapshot_date AS TIMESTAMP), INTERVAL 30 DAY)
-            AND sv.visited_at <= CAST(sd.snapshot_date AS TIMESTAMP)) AS site_visits_30d,
-    COUNTIF(sv.visited_at >= TIMESTAMP_SUB(CAST(sd.snapshot_date AS TIMESTAMP), INTERVAL 90 DAY)
-            AND sv.visited_at <= CAST(sd.snapshot_date AS TIMESTAMP)) AS site_visits_90d,
-    DATE_DIFF(sd.snapshot_date, DATE(MAX(sv.visited_at)), DAY) AS days_since_last_visit
-  FROM snapshot_dates sd
-  CROSS JOIN site_visits sv
-  WHERE sv.visited_at >= TIMESTAMP_SUB(CAST(sd.snapshot_date AS TIMESTAMP), INTERVAL 90 DAY)
-    AND sv.visited_at <= CAST(sd.snapshot_date AS TIMESTAMP)
-  GROUP BY sd.snapshot_date, sv.subscriber_id
-),
-
--- ---------------------------------------------------------------------------
 -- [OPTIONAL TIER: AudiencePoint] Inbox placement, point-in-time (2 features)
 -- Latest placement event on or before each snapshot date. The event's own
 -- timestamp drives the point-in-time predicate, never the time the row
@@ -269,27 +250,35 @@ assembled AS (
     COALESCE(s.sends_30d, 0) AS sends_30d,
     COALESCE(s.sends_90d, 0) AS sends_90d,
     COALESCE(s.days_since_last_send, 999) AS days_since_last_send,
-    -- Click engagement (5)
+    -- Click engagement (5): rates capped at 1.0, decay capped at 5.0 (preserves NULLs)
     COALESCE(ck.clicks_30d, 0) AS clicks_30d,
-    SAFE_DIVIDE(ck.clicks_30d, s.sends_30d) AS click_rate_30d,
+    LEAST(1.0, SAFE_DIVIDE(ck.clicks_30d, s.sends_30d)) AS click_rate_30d,
     COALESCE(ck.days_since_last_click, 999) AS days_since_last_click,
-    SAFE_DIVIDE(ck.clicks_90d, s.sends_90d) AS click_rate_90d,
-    SAFE_DIVIDE(
-      SAFE_DIVIDE(ck.clicks_30d, s.sends_30d),
-      SAFE_DIVIDE(ck.clicks_90d, s.sends_90d)
+    LEAST(1.0, SAFE_DIVIDE(ck.clicks_90d, s.sends_90d)) AS click_rate_90d,
+    LEAST(
+      5.0,
+      SAFE_DIVIDE(
+        LEAST(1.0, SAFE_DIVIDE(ck.clicks_30d, s.sends_30d)),
+        LEAST(1.0, SAFE_DIVIDE(ck.clicks_90d, s.sends_90d))
+      )
     ) AS click_rate_decay,
-    -- Open engagement (3)
+    -- Open engagement (3): open rate capped at 1.0
     COALESCE(op.opens_30d, 0) AS opens_30d,
-    SAFE_DIVIDE(op.opens_30d, s.sends_30d) AS open_rate_30d,
+    LEAST(1.0, SAFE_DIVIDE(op.opens_30d, s.sends_30d)) AS open_rate_30d,
     COALESCE(op.days_since_last_open, 999) AS days_since_last_open,
-    -- [OPTIONAL TIER: site behavior] (3)
-    COALESCE(v.site_visits_30d, 0) AS site_visits_30d,
-    COALESCE(v.site_visits_90d, 0) AS site_visits_90d,
-    COALESCE(v.days_since_last_visit, 999) AS days_since_last_visit,
     -- [OPTIONAL TIER: AudiencePoint] cross-platform score (1)
     a.audiencepoint_engagement_score,
-    -- Subscriber profile (4)
-    DATE_DIFF(a.snapshot_date, DATE(a.subscribed_at), DAY) AS subscriber_tenure_days,
+    -- Subscriber profile (5): non-negative tenure + binary <30d new-subscriber flag
+    CASE
+      WHEN DATE_DIFF(a.snapshot_date, DATE(a.subscribed_at), DAY) >= 0
+      THEN DATE_DIFF(a.snapshot_date, DATE(a.subscribed_at), DAY)
+      ELSE NULL
+    END AS subscriber_tenure_days,
+    CASE
+      WHEN DATE_DIFF(a.snapshot_date, DATE(a.subscribed_at), DAY) BETWEEN 0 AND 29
+      THEN 1
+      ELSE 0
+    END AS is_new_subscriber_30d,
     COALESCE(a.acquisition_source, 'unknown') AS acquisition_source,
     COALESCE(a.email_domain_category, 'other') AS email_domain_category,
     COALESCE(a.dma, 'unknown') AS dma,
@@ -311,9 +300,6 @@ assembled AS (
     ON a.snapshot_date = ck.snapshot_date AND a.subscriber_id = ck.subscriber_id
   LEFT JOIN open_stats op
     ON a.snapshot_date = op.snapshot_date AND a.subscriber_id = op.subscriber_id
-  -- [OPTIONAL TIER: site behavior]
-  LEFT JOIN visit_stats v
-    ON a.snapshot_date = v.snapshot_date AND a.subscriber_id = v.subscriber_id
   -- [OPTIONAL TIER: AudiencePoint]
   LEFT JOIN placement_pit pl
     ON a.snapshot_date = pl.snapshot_date AND a.subscriber_id = pl.subscriber_id
@@ -428,7 +414,7 @@ rfv_scores AS (
 )
 
 -- ---------------------------------------------------------------------------
--- Final projection: identifiers, the 23 features under their canonical
+-- Final projection: identifiers, the 21 v2.0.0 features under their canonical
 -- public names, the label, and the deterministic eval-split column.
 -- The split is a stable hash of subscriber_id, so the same subscribers land
 -- on the same side of the split on every run (~20% eval) and repeated
@@ -455,14 +441,11 @@ SELECT
   a.days_since_last_open,
   -- RFV engagement score (1)
   r.rfv_engagement_score,
-  -- [OPTIONAL TIER: site behavior] (3)
-  a.site_visits_30d,
-  a.site_visits_90d,
-  a.days_since_last_visit,
   -- [OPTIONAL TIER: AudiencePoint] (3)
   a.audiencepoint_engagement_score,
-  -- Subscriber profile (4)
+  -- Subscriber profile (5)
   a.subscriber_tenure_days,
+  a.is_new_subscriber_30d,
   a.acquisition_source,
   a.email_domain_category,
   a.dma,

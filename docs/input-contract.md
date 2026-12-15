@@ -136,4 +136,4 @@ A few practical notes from running this mapping in production: the campaign acti
 
 ---
 
-With the contract filled, continue to the training recipe: the published feature-build SQL reads exactly these tables and produces exactly the 23 features in the [feature dictionary](features.md).
+With the contract filled, continue to the training recipe: the published feature-build SQL reads exactly these tables and produces exactly the 21 features in the [feature dictionary](features.md).

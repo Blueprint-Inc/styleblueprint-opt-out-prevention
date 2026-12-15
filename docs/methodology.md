@@ -36,23 +36,21 @@ The model exists to power the playbook. It answers one question: *of everyone el
 
 Logistic regression is a deliberate choice, not a limitation. It trains in minutes on warehouse SQL, its coefficients are inspectable (you can see *why* a subscriber ranks high), and for a ranking task on tabular engagement features it gives up little to heavier model classes while being dramatically easier to audit, retrain, and reason about.
 
-### Features: 23, in three tiers
+### Features: 21, in two tiers
 
-The model uses 23 features, defined precisely in the feature dictionary (`docs/features.md`). They come in three tiers, and the tiering matters for adoption: **the model trains and operates on the core tier alone.** The optional tiers add measured lift; they are not prerequisites.
+The model uses 21 features, defined precisely in the feature dictionary (`docs/features.md`). They come in two tiers, and the tiering matters for adoption: **the model trains and operates on the core tier alone.** The optional AudiencePoint tier adds measured lift; it is not a prerequisite.
 
-**Core tier** - computable from any ESP's event data plus basic profile fields:
+**Core tier (18 features)** - computable from any ESP's event data plus basic profile fields:
 
 - *Send fatigue* - sends in the last 7, 30, and 90 days; days since last send. The workhorse tier-within-the-tier: these features drive both the prediction and the self-correcting release loop.
-- *Click engagement* - clicks and click rate over 30 days, days since last click, 90-day click rate, and click-rate decay (the 30-day rate over the 90-day rate - a falling ratio is a subscriber going quiet).
-- *Open engagement* - opens, open rate, and open recency. Open data is inflated for subscribers on privacy-proxying mail clients, so treat opens as a supporting signal, not a primary one; the model still extracts value from them for the rest of the list.
-- *Engagement score* - a 0-5 recency/frequency/volume score, published in full in the feature dictionary and credited to the Financial Times' RFV model for publishers.
-- *Subscriber profile* - tenure in days, acquisition source, email-domain category, and market/region. Categorical features the model encodes automatically.
+- *Click engagement* - clicks and capped click rate over 30 days, days since last click, capped 90-day click rate, and capped click-rate decay (the 30-day rate over the 90-day rate - a falling ratio is a subscriber going quiet).
+- *Open engagement* - opens, capped open rate, and open recency. Open data is inflated for subscribers on privacy-proxying mail clients, so treat opens as a supporting signal, not a primary one; the model still extracts value from them for the rest of the list.
+- *Engagement score* - a point-in-time 0-5 recency/frequency/volume score, published in full in the feature dictionary and credited to the Financial Times' RFV model for publishers.
+- *Subscriber profile* - tenure in days, a binary early-tenure indicator (`is_new_subscriber_30d`), acquisition source, email-domain category, and market/region. Categorical features the model encodes automatically.
 
-**Optional site-behavior tier** - site visits over 30 and 90 days and days since last visit. These are valuable precisely because they are independent of sending: a subscriber you have rested generates no email events, but if they are still reading your site, that signal keeps their score honest while their fatigue features decay.
+**Optional AudiencePoint tier (3 features)** - AudiencePoint is a data partner whose cross-platform engagement and inbox-placement signals feed three features: a cross-platform engagement score, the subscriber's current inbox-placement state, and days since that placement last changed. The cross-platform score is measured independently of your own sends and is unaffected by open-inflating mail clients, and the placement features tell the model something nothing in your own event stream can: whether your mail is landing in the inbox at all. This tier's contribution is measured - the published ablation (core versus core-plus-AP) quantifies the lift, and the numbers live in this repo's results section and the model card (`data/model-card.md`).
 
-**Optional AudiencePoint tier** - AudiencePoint is a data partner whose cross-platform engagement and inbox-placement signals feed three features: a cross-platform engagement score, the subscriber's current inbox-placement state, and days since that placement last changed. The cross-platform score is measured independently of your own sends and is unaffected by open-inflating mail clients, and the placement features tell the model something nothing in your own event stream can: whether your mail is landing in the inbox at all. This tier's contribution is measured - the published ablation (core versus core-plus-AP) quantifies the lift, and the numbers live in this repo's results section and the model card (`data/model-card.md`).
-
-Each optional tier's performance delta versus the core set is published from the same ablation protocol, whichever direction the numbers point.
+Version 1.0.0 also included an optional 3-feature site-behavior tier; v2.0.0 retired it after ablation showed +0.00001 AUC noise and replaced it with `is_new_subscriber_30d` in the core tier.
 
 ### Ranking: deciles via NTILE(10)
 
@@ -65,8 +63,8 @@ Deciles, not raw probabilities, are the operating unit on purpose. The playbook'
 The model is retrained on a monthly cadence, and no retrain ever lands blind. Each training run produces a *candidate* model - never trained onto the production model's name - which must pass all of the following before promotion:
 
 - **Convergence:** at least 2 training iterations. A model that stops after one iteration has not learned; it has initialized.
-- **Fit quality:** evaluation log loss at or below a ceiling calibrated to the list's base rate (the training recipe shows how to derive your ceiling from your null-model log loss).
-- **Ranking quality:** ROC AUC of at least 0.85 on held-out evaluation data.
+- **Fit quality:** balanced evaluation log loss at or below `0.62` (well below the `ln(2) = 0.693` balanced coin-flip bound; the training recipe explains both balanced and unweighted calibration).
+- **Ranking quality:** ROC AUC of at least 0.68 on held-out evaluation data.
 
 Only a candidate that clears every gate replaces the production model, and the previous production model is backed up first so a bad promotion can be rolled back. A candidate that fails leaves production untouched. The gates exist because silent training failures are real: the training recipe documents a failure mode where a bad learn-rate initialization produced a near-random model that would have shipped without the gates. Gate calibration and troubleshooting are covered in the training recipe.
 

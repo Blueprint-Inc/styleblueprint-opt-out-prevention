@@ -20,28 +20,19 @@
 -- A candidate model is promotable only if ALL THREE gates pass:
 --
 --   Gate 1  training_iterations >= 2      (published as-is)
---   Gate 2  roc_auc >= 0.85               (published as-is)
---   Gate 3  log_loss <= your ceiling      (calibrate to YOUR list)
+--   Gate 2  roc_auc >= 0.68               (v2.0.0 leak-free floor)
+--   Gate 3  log_loss <= 0.62              (balanced-class ceiling under auto_class_weights)
 --
 -- Gates 1 and 2 transfer directly: a one-iteration fit is the documented
 -- line-search stall (see sql/train_model.sql), and ranking quality below
--- 0.85 AUC makes decile suppression too blunt to act on.
+-- 0.68 AUC on a leak-free point-in-time feature set makes decile suppression
+-- too blunt to act on. (v1.0.0 published 0.85 AUC and 0.25 log loss before a
+-- private-pipeline point-in-time engagement_score leak was corrected in v2.0.0.)
 --
--- Gate 3 does NOT transfer as a fixed number, because log loss scales with
--- your base unsubscribe rate. Express the ceiling relative to your null
--- model - the no-skill model that predicts your base rate for everyone:
---
---   null_log_loss = -(p * LN(p) + (1 - p) * LN(1 - p))
---   where p = your 30-day base unsubscribe rate in the training data.
---
--- Guidance: gate at roughly 2x your null-model log loss. A converged fit
--- with real signal lands well under the null; a ceiling near 2x the null
--- catches degenerate fits without failing honest ones on higher-churn
--- lists. Worked instance: our production ceiling is 0.25, set against a
--- roughly 2.6% 30-day base rate (null log loss about 0.12, so the ceiling
--- sits at about 2x null). At an 8% base rate the null is about 0.28, and a
--- fixed 0.25 ceiling would be unattainable - which is exactly why the
--- ceiling is published as a procedure, not a constant.
+-- Under auto_class_weights = TRUE, BigQuery ML evaluates weighted log loss
+-- where the no-skill coin-flip baseline is LN(2) ~= 0.693. A ceiling of 0.62
+-- catches the documented 0.691 line-search stall while admitting honest
+-- leak-free fits (~0.57-0.59 balanced log loss).
 --
 -- The full calibration procedure and troubleshooting guide are in
 -- docs/training-recipe.md. Names are unqualified: run with a default
@@ -132,14 +123,14 @@ SELECT
   e.log_loss,
   n.base_rate,
   n.null_model_log_loss,
-  2 * n.null_model_log_loss AS log_loss_ceiling,
+  0.62 AS log_loss_ceiling,
   t.training_iterations >= 2 AS gate_iterations,
-  e.roc_auc >= 0.85 AS gate_roc_auc,
-  e.log_loss <= 2 * n.null_model_log_loss AS gate_log_loss,
+  e.roc_auc >= 0.68 AS gate_roc_auc,
+  e.log_loss <= 0.62 AS gate_log_loss,
   (
     t.training_iterations >= 2
-    AND e.roc_auc >= 0.85
-    AND e.log_loss <= 2 * n.null_model_log_loss
+    AND e.roc_auc >= 0.68
+    AND e.log_loss <= 0.62
   ) AS all_gates_passed
 FROM training_info t
 CROSS JOIN evaluation e

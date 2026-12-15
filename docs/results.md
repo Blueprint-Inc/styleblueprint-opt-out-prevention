@@ -20,13 +20,14 @@ The measurement discipline, in one paragraph: both windows count **single-send c
 
 ## Which model generation earned this
 
-A required disclosure: three model versions were live at different points, and the measured window belongs almost entirely to the first one.
+A required disclosure: four model versions have been live at different points, and the measured 149-day window above belongs almost entirely to the first one.
 
 - **2026-02-28 to 2026-07-18** - the original production model (21 features).
 - **2026-07-18** - a fast-track retrain on the same feature set.
-- **2026-07-19 onward** - the placement-inclusive 23-feature model, which lifted reported eval AUC from 0.896 to 0.940.
+- **2026-07-19 to 2026-12-13** - the v1.0.0 placement-inclusive 23-feature model (reported eval AUC 0.896 to 0.940, later found to reflect private-pipeline point-in-time `rfv_engagement_score` leakage).
+- **2026-12-14 onward** - the v2.0.0 leak-free 21-feature model (eval AUC 0.7491, eval log loss 0.5755, strictly monotonic out-of-time decile ordering with 36.5x D10-to-D1 unsubscribe lift).
 
-The post window therefore ran **~94% on the original 21-feature model**. The benefit measured above is attributable to that earlier model generation. The current 23-feature model's evaluation lives in the [model card](../data/model-card.md), not in this window - do not read the headline as a measurement of the current model.
+The post window above therefore ran **~94% on the original 21-feature model**. The benefit measured above is attributable to that earlier model generation. The current v2.0.0 21-feature model's evaluation lives in the [model card](../data/model-card.md), not in this window - do not read the headline as a measurement of the current model.
 
 ## Weekly trend
 
@@ -64,10 +65,10 @@ Two framing rules that must accompany these counts:
 
 ## Tier ablations
 
-Consistent with the [model card](../data/model-card.md), both optional tiers were ablated under an identical protocol, and the results are published whichever direction they point:
+Consistent with the [model card](../data/model-card.md), optional tiers are ablated under an identical protocol, and the results are published whichever direction they point:
 
-- **The AudiencePoint tier carries real signal:** removing it costs **0.83 AUC points** (0.9795 to 0.9712) and worsens eval log loss by 0.0131.
-- **The site-behavior tier shows no measurable AUC lift on our stack:** a delta of +0.00006 - noise. Its operational argument (site signal keeps flowing for rested subscribers) stands separately, but the ranking measurement is what it is.
+- **The AudiencePoint tier carries clear signal (v2.0.0 leak-free ablation):** removing its 3 features costs **0.0094 AUC points** (0.7366 to 0.7272) and worsens balanced eval log loss by **+0.1036** (0.5843 to 0.6879, failing the `<= 0.62` balanced log-loss gate).
+- **The v1.0.0 site-behavior tier was retired in v2.0.0:** in the v1.0.0 ablation, removing the 3 site-behavior features produced a +0.00001 AUC delta (noise). Version 2.0.0 retired those features and added `is_new_subscriber_30d` in the core tier.
 
 Full ablation tables and the read-honestly notes are in the model card.
 
