@@ -10,6 +10,10 @@ spec version and regenerate the consistency set (see CONTRIBUTING.md).
 
 ## [Unreleased]
 
+### Changed
+
+- Production retrain 2026-12-30 (24-feature boosted-tree classifier with strict out-of-time evaluation split and 3 first-party newsletter exposure features; v2.0.0 public reference consistency set unchanged pending 30-day production validation): 11 iterations, strict out-of-time eval log loss 0.5243, ROC AUC 0.6891 (vs 0.6563 prior 21-feature logistic baseline), out-of-time 7-day holdout Spearman 0.9833.
+
 ## [2.0.0] - 2026-12-14
 
 Leak-free 21-feature specification and full consistency-set regeneration.
